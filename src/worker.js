@@ -1,5 +1,5 @@
 // LeaderboardOnline server v1.1.0 - trial limits + full mode
-const VERSION = "1.2.1";
+const VERSION = "1.3.0";
 const TRIAL_TOP_LIMIT = 5;
 const TRIAL_EXPIRY_SECONDS = 30 * 24 * 60 * 60;
 
@@ -89,6 +89,24 @@ export default {
           "SELECT player, score, created_at FROM scores WHERE game_id = ? ORDER BY score DESC, created_at ASC LIMIT ?"
         ).bind(gameId, limit).all();
         return json({ ok: true, scores: rows.results, trial: trial });
+      }
+      if (url.pathname === "/best") {
+        let gameId = (url.searchParams.get("gameId") || "").trim().toLowerCase();
+        const player = (url.searchParams.get("player") || "").trim().slice(0, 24);
+        if (!gameId) return json({ ok: false, error: "Missing GameId" }, 400);
+        if (!player) return json({ ok: false, error: "Missing player" }, 400);
+        if (trial) {
+          gameId = await trialGameId(env, request, gameId);
+          if (!gameId) return json({ ok: false, error: "Trial mode allows 1 game only" }, 403);
+        }
+        const best = await env.DB.prepare(
+          "SELECT MAX(score) AS best FROM scores WHERE game_id = ? AND player = ?"
+        ).bind(gameId, player).first();
+        if (!best || best.best === null) return json({ ok: true, score: 0, rank: 0, trial: trial });
+        const rankRow = await env.DB.prepare(
+          "SELECT COUNT(*) AS c FROM scores WHERE game_id = ? AND score > ?"
+        ).bind(gameId, best.best).first();
+        return json({ ok: true, score: best.best, rank: (rankRow.c || 0) + 1, trial: trial });
       }
       return json({ ok: false, error: "Not found" }, 404);
     } catch (e) {

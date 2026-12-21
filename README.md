@@ -18,7 +18,7 @@ Free on Cloudflare: your server, your scores, forever.
 ## Check it works
 
 Open `https://your-worker-address/health` in a browser.
-It should answer `{"ok":true,"version":"1.2.0","db":"connected"}`.
+It should answer `{"ok":true,"version":"1.2.1","db":"connected"}`.
 
 ## Notes
 

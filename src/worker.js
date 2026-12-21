@@ -1,5 +1,5 @@
 // LeaderboardOnline server v1.1.0 - trial limits + full mode
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const TRIAL_TOP_LIMIT = 5;
 const TRIAL_EXPIRY_SECONDS = 30 * 24 * 60 * 60;
 
@@ -46,9 +46,12 @@ export default {
     try {
       await ensureSchema(env);
       if (url.pathname === "/health") {
-        return json({ ok: true, version: VERSION, db: env.DB ? "connected" : "missing DB binding" });
+        return json({ ok: true, version: VERSION, db: env.DB ? "connected" : "missing DB binding", api_key: env.API_KEY ? "set" : "missing" });
       }
-      if (!trial && env.API_KEY && request.headers.get("x-api-key") !== env.API_KEY) {
+      if (!trial && !env.API_KEY) {
+        return json({ ok: false, error: "API_KEY secret is not set on this server" }, 503);
+      }
+      if (!trial && request.headers.get("x-api-key") !== env.API_KEY) {
         return json({ ok: false, error: "Wrong ApiKey" }, 401);
       }
       if (url.pathname === "/submit" && request.method === "POST") {
